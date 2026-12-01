@@ -310,7 +310,7 @@ export default function ProductDetailPage() {
                     <button
                       key={idx}
                       onClick={() => setActiveImageIndex(idx)}
-                      className={`relative w-18 h-18 sm:w-20 sm:h-20 flex-shrink-0 border-2 rounded-sm overflow-hidden transition-all cursor-pointer bg-neutral-950 ${
+                      className={`relative w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 border-2 rounded-sm overflow-hidden transition-all cursor-pointer bg-neutral-950 ${
                         activeImageIndex === idx
                           ? 'border-gold shadow-sm scale-105'
                           : 'border-luxuryBorder opacity-70 hover:opacity-100 hover:border-gold/60'
