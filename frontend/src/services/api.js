@@ -1,0 +1,234 @@
+const rawApiUrl = import.meta.env?.VITE_API_URL;
+const API_BASE = rawApiUrl
+  ? (rawApiUrl.endsWith('/api') ? rawApiUrl : `${rawApiUrl.replace(/\/$/, '')}/api`)
+  : '/api';
+
+export function getSessionId() {
+  let id = localStorage.getItem('rdj_session_id');
+  if (!id) {
+    id = 'guest_' + Math.random().toString(36).substring(2, 12);
+    localStorage.setItem('rdj_session_id', id);
+  }
+  return id;
+}
+
+export function getAdminToken() {
+  return localStorage.getItem('rdj_admin_token');
+}
+
+export function setAdminToken(token) {
+  if (token) {
+    localStorage.setItem('rdj_admin_token', token);
+  } else {
+    localStorage.removeItem('rdj_admin_token');
+  }
+}
+
+async function request(url, options = {}) {
+  const headers = { ...options.headers };
+  const token = getAdminToken();
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  if (!(options.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  // Ensure GET requests always fetch fresh data without stale browser HTTP caching
+  headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
+  headers['Pragma'] = 'no-cache';
+
+  const res = await fetch(`${API_BASE}${url}`, {
+    cache: 'no-store',
+    ...options,
+    headers,
+  });
+
+  if (!res.ok) {
+    let errMessage = 'Request failed';
+    try {
+      const err = await res.json();
+      if (typeof err.detail === 'string') {
+        errMessage = err.detail;
+      } else if (Array.isArray(err.detail)) {
+        errMessage = err.detail.map((d) => (d.msg ? `${d.loc?.slice(-1)[0] || 'Field'}: ${d.msg}` : JSON.stringify(d))).join(', ');
+      } else if (err.detail && typeof err.detail === 'object') {
+        errMessage = JSON.stringify(err.detail);
+      } else if (err.message) {
+        errMessage = err.message;
+      }
+    } catch (e) {
+      errMessage = res.statusText || `Server returned error (${res.status})`;
+    }
+    throw new Error(errMessage);
+  }
+
+  return res.json();
+}
+
+export const api = {
+  // Public
+  getCategories: () => request('/categories'),
+  getCategoryBySlug: (slug) => request(`/categories/${slug}`),
+  getCollections: () => request('/collections'),
+  getCollectionBySlug: (slug) => request(`/collections/${slug}`),
+  getMetalColours: () => request('/products/metal-colours'),
+  getProducts: (params = {}) => {
+    const query = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') {
+        query.append(k, v);
+      }
+    });
+    return request(`/products?${query.toString()}`);
+  },
+  getPriceRange: (params = {}) => {
+    const query = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') {
+        query.append(k, v);
+      }
+    });
+    return request(`/products/price-range?${query.toString()}`);
+  },
+  getProductBySlug: (slug) => request(`/products/${slug}`),
+  getCompanyInfo: () => request('/company-info'),
+  sendContact: (data) => request('/contact', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+
+  // Wishlist
+  getWishlist: (sessionId) => request(`/wishlist/${sessionId}`),
+  toggleWishlist: (sessionId, productId, variantId) => request('/wishlist', {
+    method: 'POST',
+    body: JSON.stringify({ session_id: sessionId, product_id: productId, variant_id: variantId }),
+  }),
+  removeFromWishlist: (sessionId, productId) => request(`/wishlist/${sessionId}/${productId}`, {
+    method: 'DELETE',
+  }),
+
+  // Admin
+  adminLogin: (email, password) => request('/admin/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  }),
+  getForgotPasswordInfo: () => request('/admin/forgot-password/info'),
+  sendForgotPasswordOtp: () => request('/admin/forgot-password/send-otp', {
+    method: 'POST',
+  }),
+  verifyForgotPasswordOtp: (otp) => request('/admin/forgot-password/verify-otp', {
+    method: 'POST',
+    body: JSON.stringify({ otp }),
+  }),
+  resetForgotPassword: (data) => request('/admin/forgot-password/reset', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  getAdminMe: () => request('/admin/me'),
+  getAdminStats: () => request('/admin/stats'),
+  getAdminProducts: (params = {}) => {
+    const query = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') {
+        query.append(k, v);
+      }
+    });
+    return request(`/admin/products?${query.toString()}`);
+  },
+  getAdminProduct: (id) => request(`/admin/products/${id}`),
+  createProduct: (data) => request('/admin/products', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  updateProduct: (id, data) => request(`/admin/products/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+  deleteProduct: (id) => request(`/admin/products/${id}`, {
+    method: 'DELETE',
+  }),
+  getAdminCategories: () => request('/admin/categories'),
+  getAdminCategory: (id) => request(`/admin/categories/${id}`),
+  createCategory: (data) => request('/admin/categories', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  updateCategory: (id, data) => request(`/admin/categories/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+  deleteCategory: (id) => request(`/admin/categories/${id}`, {
+    method: 'DELETE',
+  }),
+  getAdminPurities: () => request('/admin/purities'),
+  createPurity: (data) => request('/admin/purities', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  updatePurity: (id, data) => request(`/admin/purities/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+  deletePurity: (id) => request(`/admin/purities/${id}`, {
+    method: 'DELETE',
+  }),
+  getAdminMetalColours: () => request('/admin/metal-colours'),
+  createMetalColour: (data) => request('/admin/metal-colours', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  updateMetalColour: (id, data) => request(`/admin/metal-colours/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+  deleteMetalColour: (id) => request(`/admin/metal-colours/${id}`, {
+    method: 'DELETE',
+  }),
+  getAdminCollections: () => request('/admin/collections'),
+  createCollection: (data) => request('/admin/collections', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  updateCollection: (id, data) => request(`/admin/collections/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+  deleteCollection: (id) => request(`/admin/collections/${id}`, {
+    method: 'DELETE',
+  }),
+  addVariant: (productId, data) => request(`/admin/products/${productId}/variants`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  updateVariant: (variantId, data) => request(`/admin/variants/${variantId}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+  deleteVariant: (variantId) => request(`/admin/variants/${variantId}`, {
+    method: 'DELETE',
+  }),
+  addImageToVariant: (variantId, data) => request(`/admin/variants/${variantId}/images`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  deleteImage: (imageId) => request(`/admin/images/${imageId}`, {
+    method: 'DELETE',
+  }),
+  makeCoverImage: (variantId, imageId) => request(`/admin/variants/${variantId}/images/${imageId}/make-cover`, {
+    method: 'PUT',
+  }),
+  uploadFile: async (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return request('/admin/upload', {
+      method: 'POST',
+      body: formData,
+    });
+  },
+  updateCompanyInfo: (data) => request('/admin/company-info', {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+  getInquiries: () => request('/admin/inquiries'),
+};
