@@ -22,7 +22,7 @@ def get_company_info(db: Session = Depends(get_db)):
             about_image="https://images.unsplash.com/photo-1573408301185-9146fe634ad0?auto=format&fit=crop&w=1000&q=80",
             contact_phone="+91 98251 00000",
             contact_whatsapp="+919825100000",
-            contact_email="concierge@rajendradiamondjewels.com",
+            contact_email="rajendra.jewels24@gmail.com",
             address="1st floor opp Devkrupa Building, mahidharpura 395003, Surat",
             social_links={
                 "instagram": "https://instagram.com/rajendradiamondjewels",

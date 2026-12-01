@@ -40,7 +40,7 @@ def seed_database():
             heritage_text="Over three generations of diamond grading, bespoke craftsmanship, and devotion to the eternal sparkle of natural and certified lab-grown solitaires.",
             contact_phone="+91 9825541274",
             contact_whatsapp="+919825100000",
-            contact_email="concierge@rajendradiamondjewels.com",
+            contact_email="rajendra.jewels24@gmail.com",
             address="1st floor opp Devkrupa Building, mahidharpura 395003, Surat",
             social_links={
                 "instagram": "https://instagram.com/rajendradiamondjewels",
