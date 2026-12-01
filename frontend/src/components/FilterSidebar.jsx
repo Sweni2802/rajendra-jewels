@@ -2,6 +2,31 @@ import React, { useState, useEffect } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { api } from '../services/api';
 
+export const PRODUCT_SORT_OPTIONS = [
+  { value: 'newest', label: 'Newest Arrivals' },
+  { value: 'asc', label: 'Ascending (A–Z)' },
+  { value: 'desc', label: 'Descending (Z–A)' },
+];
+
+export function SortSelect({ value, onChange }) {
+  return (
+    <div className="flex items-center gap-2 text-xs sm:text-sm uppercase tracking-wider">
+      <span className="text-subText hidden sm:inline">Sort:</span>
+      <select
+        value={value}
+        onChange={onChange}
+        className="bg-white border border-luxuryBorder px-3.5 py-2 text-xs sm:text-sm text-charcoal focus:outline-none focus:border-gold font-medium"
+      >
+        {PRODUCT_SORT_OPTIONS.map((opt) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 export default function FilterSidebar({
   filters,
   setFilters,

@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { api } from '../services/api';
 import ProductCard from '../components/ProductCard';
-import FilterSidebar from '../components/FilterSidebar';
+import FilterSidebar, { SortSelect } from '../components/FilterSidebar';
 
 export default function CollectionPage() {
   const { slug } = useParams();
@@ -111,18 +111,13 @@ export default function CollectionPage() {
               <span>Filters</span>
             </button>
 
-            <div className="flex items-center gap-2 text-xs sm:text-sm uppercase tracking-wider">
-              <span className="text-subText hidden sm:inline">Sort:</span>
-              <select
-                value={filters.sort}
-                onChange={(e) => setFilters({ ...filters, sort: e.target.value, page: 1 })}
-                className="bg-white border border-luxuryBorder px-3.5 py-2 text-xs sm:text-sm text-charcoal focus:outline-none focus:border-gold font-medium"
-              >
-                <option value="newest">Newest Arrivals</option>
-                <option value="price_asc">Price: Low to High</option>
-                <option value="price_desc">Price: High to Low</option>
-              </select>
-            </div>
+            <SortSelect
+              value={filters.sort}
+              onChange={(e) => {
+                setFilters({ ...filters, sort: e.target.value });
+                setPage(1);
+              }}
+            />
           </div>
         </div>
 

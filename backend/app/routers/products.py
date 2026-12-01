@@ -139,7 +139,7 @@ def list_products(
     colour: Optional[str] = None, # can be comma separated e.g. yellow,rose
     min_price: Optional[float] = None,
     max_price: Optional[float] = None,
-    sort: Optional[str] = Query("newest", pattern="^(price_asc|price_desc|newest|popular)$"),
+    sort: Optional[str] = Query("newest", pattern="^(price_asc|price_desc|newest|popular|asc|desc|name_asc|name_desc)$"),
     search: Optional[str] = None,
     page: int = Query(1, ge=1),
     limit: int = Query(24, ge=1, le=100),
@@ -197,8 +197,12 @@ def list_products(
         query = query.order_by(asc(Product.base_price))
     elif sort == "price_desc":
         query = query.order_by(desc(Product.base_price))
+    elif sort in ("asc", "name_asc"):
+        query = query.order_by(asc(Product.name), asc(Product.id))
+    elif sort in ("desc", "name_desc"):
+        query = query.order_by(desc(Product.name), desc(Product.id))
     else: # newest
-        query = query.order_by(desc(Product.created_at))
+        query = query.order_by(desc(Product.created_at), desc(Product.id))
 
     total = query.distinct().count()
     offset = (page - 1) * limit
