@@ -90,7 +90,7 @@ class CompanyInfo(Base):
     about_subtitle = Column(String(100), default="OUR PHILOSOPHY")
     about_image = Column(String(500), default="https://images.unsplash.com/photo-1573408301185-9146fe634ad0?auto=format&fit=crop&w=1000&q=80")
     contact_phone = Column(String(50), default="+91 9825541274")
-    contact_whatsapp = Column(String(50), default="+919825100000")
+    contact_whatsapp = Column(String(50), default="+91 9426632055")
     contact_email = Column(String(100), default="info@rajendradiamondjewels.com")
     address = Column(Text, default="1st floor opp Devkrupa Building, mahidharpura 395003, Surat")
     social_links = Column(JSON, default=lambda: {

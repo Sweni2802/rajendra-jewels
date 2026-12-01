@@ -3,7 +3,7 @@ import { MessageCircle } from 'lucide-react';
 import { api } from '../services/api';
 
 export default function WhatsAppButton() {
-  const [whatsappNum, setWhatsappNum] = useState('919825100000');
+  const [whatsappNum, setWhatsappNum] = useState('919426632055');
 
   useEffect(() => {
     api.getCompanyInfo().then((info) => {
