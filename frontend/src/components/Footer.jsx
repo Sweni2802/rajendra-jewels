@@ -50,8 +50,8 @@ export default function Footer() {
     contact_email: 'rajendra.jewels24@gmail.com',
     address: '1st floor opp Devkrupa Building, mahidharpura 395003, Surat',
     social_links: {
-      instagram: '',
-      facebook: '',
+      instagram: 'https://www.instagram.com/rajendra_jewels?knvt=MTU5MzE1NGVqbnYzdw==',
+      facebook: 'https://www.facebook.com/share/1FkoRuRPej/',
     },
   });
 

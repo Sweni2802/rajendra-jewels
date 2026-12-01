@@ -25,8 +25,8 @@ def get_company_info(db: Session = Depends(get_db)):
             contact_email="rajendra.jewels24@gmail.com",
             address="1st floor opp Devkrupa Building, mahidharpura 395003, Surat",
             social_links={
-                "instagram": "https://instagram.com/rajendradiamondjewels",
-                "facebook": "https://facebook.com/rajendradiamondjewels"
+                "instagram": "https://www.instagram.com/rajendra_jewels?knvt=MTU5MzE1NGVqbnYzdw==",
+                "facebook": "https://www.facebook.com/share/1FkoRuRPej/"
             }
         )
         db.add(info)

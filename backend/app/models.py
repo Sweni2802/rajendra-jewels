@@ -94,8 +94,8 @@ class CompanyInfo(Base):
     contact_email = Column(String(100), default="info@rajendradiamondjewels.com")
     address = Column(Text, default="1st floor opp Devkrupa Building, mahidharpura 395003, Surat")
     social_links = Column(JSON, default=lambda: {
-        "instagram": "https://instagram.com/rajendradiamondjewels",
-        "facebook": "https://facebook.com/rajendradiamondjewels"
+        "instagram": "https://www.instagram.com/rajendra_jewels?knvt=MTU5MzE1NGVqbnYzdw==",
+        "facebook": "https://www.facebook.com/share/1FkoRuRPej/"
     })
 
 class WishlistItem(Base):
