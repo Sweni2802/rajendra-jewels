@@ -1,9 +1,11 @@
 import os
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+from sqlalchemy.orm import Session
 from app.config import settings
-from app.database import engine, Base
+from app.database import engine, Base, get_db
+from app.models import MediaFile
 from app.routers import categories, collections, products, company, wishlist, admin
 from app.seed_data import seed_database
 
@@ -25,9 +27,37 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Static files for uploaded media
+# Serve uploaded media from local disk cache or persistent DB storage
 os.makedirs(settings.MEDIA_DIR, exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=settings.MEDIA_DIR), name="uploads")
+
+
+@app.get("/uploads/{filename}")
+def serve_uploaded_media(filename: str, db: Session = Depends(get_db)):
+    safe_name = os.path.basename(filename)
+    if safe_name != filename:
+        raise HTTPException(status_code=400, detail="Invalid filename")
+
+    local_path = os.path.join(settings.MEDIA_DIR, safe_name)
+    if os.path.isfile(local_path):
+        return FileResponse(
+            local_path,
+            headers={"Cache-Control": "public, max-age=31536000, immutable"},
+        )
+
+    media = db.query(MediaFile).filter(MediaFile.filename == safe_name).first()
+    if not media:
+        raise HTTPException(status_code=404, detail="Not Found")
+
+    # Warm local disk cache so FileResponse can also support range requests cleanly
+    os.makedirs(settings.MEDIA_DIR, exist_ok=True)
+    with open(local_path, "wb") as f:
+        f.write(media.data)
+
+    return FileResponse(
+        local_path,
+        media_type=media.content_type,
+        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+    )
 
 # Include Routers
 app.include_router(categories.router)

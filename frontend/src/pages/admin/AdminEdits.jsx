@@ -14,7 +14,7 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { api } from '../../services/api';
+import { api, resolveMediaUrl } from '../../services/api';
 import ConfirmDialog from '../../components/ConfirmDialog';
 
 const DEFAULT_FALLBACK_IMAGE =
@@ -297,7 +297,7 @@ export default function AdminEdits() {
                 {editingCollection.banner_image && (
                   <div className="mt-3 relative w-full h-36 bg-ivory rounded border border-luxuryBorder overflow-hidden shadow-inner">
                     <img
-                      src={editingCollection.banner_image}
+                      src={resolveMediaUrl(editingCollection.banner_image)}
                       alt="Banner Preview"
                       onError={(e) => {
                         e.currentTarget.onerror = null;

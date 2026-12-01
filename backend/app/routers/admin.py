@@ -16,7 +16,7 @@ from app.config import settings
 from app.models import (
     AdminUser, AdminPasswordReset, Product, ProductVariant, ProductImage,
     Category, CollectionEdit, CompanyInfo, ContactInquiry, product_collection,
-    GoldPurity, MetalColour
+    GoldPurity, MetalColour, MediaFile
 )
 from app.schemas import (
     LoginRequest, TokenSchema, AdminUserSchema,
@@ -1162,6 +1162,18 @@ IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 VIDEO_EXTENSIONS = {".mp4", ".webm", ".mov", ".m4v"}
 ALLOWED_EXTENSIONS = IMAGE_EXTENSIONS | VIDEO_EXTENSIONS
 
+MEDIA_CONTENT_TYPES = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+    ".mp4": "video/mp4",
+    ".m4v": "video/x-m4v",
+    ".mov": "video/quicktime",
+    ".webm": "video/webm",
+}
+
 def verify_media_content(header: bytes, ext: str) -> bool:
     if ext in (".jpg", ".jpeg"):
         return header.startswith(b"\xff\xd8\xff")
@@ -1188,6 +1200,7 @@ def verify_media_content(header: bytes, ext: str) -> bool:
 @router.post("/upload")
 async def admin_upload_file(
     file: UploadFile = File(...),
+    db: Session = Depends(get_db),
     current_user: AdminUser = Depends(get_current_admin)
 ):
     os.makedirs(settings.MEDIA_DIR, exist_ok=True)
@@ -1213,24 +1226,37 @@ async def admin_upload_file(
     unique_filename = f"{uuid.uuid4().hex}{ext}"
     dest_path = os.path.join(settings.MEDIA_DIR, unique_filename)
 
-    # Stream write while strictly enforcing the size limit (10MB for photos, 100MB for videos)
+    # Read chunks while strictly enforcing size limit (10MB for photos, 100MB for videos)
+    chunks = [header]
     total_size = len(header)
+    while True:
+        chunk = await file.read(64 * 1024)  # 64KB chunks
+        if not chunk:
+            break
+        total_size += len(chunk)
+        if total_size > max_size:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail=f"File exceeds maximum allowed size limit of {size_label}."
+            )
+        chunks.append(chunk)
+
+    file_bytes = b"".join(chunks)
+    content_type = MEDIA_CONTENT_TYPES.get(ext, file.content_type or "application/octet-stream")
+
+    # Persist in PostgreSQL so uploaded media survives ephemeral restarts/redeploys on Render
+    media_record = MediaFile(
+        filename=unique_filename,
+        content_type=content_type,
+        data=file_bytes,
+        size_bytes=total_size,
+    )
+    db.add(media_record)
+    db.commit()
+
+    # Also write to local disk cache for fast serving
     with open(dest_path, "wb") as buffer:
-        buffer.write(header)
-        while True:
-            chunk = await file.read(64 * 1024) # 64KB chunks
-            if not chunk:
-                break
-            total_size += len(chunk)
-            if total_size > max_size:
-                buffer.close()
-                if os.path.exists(dest_path):
-                    os.remove(dest_path)
-                raise HTTPException(
-                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                    detail=f"File exceeds maximum allowed size limit of {size_label}."
-                )
-            buffer.write(chunk)
+        buffer.write(file_bytes)
 
     return {
         "status": "success",

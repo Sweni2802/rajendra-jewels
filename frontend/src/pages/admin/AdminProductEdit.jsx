@@ -18,7 +18,7 @@ import {
   Video,
   Film,
 } from 'lucide-react';
-import { api } from '../../services/api';
+import { api, resolveMediaUrl } from '../../services/api';
 import ConfirmDialog from '../../components/ConfirmDialog';
 
 export const isVideoUrl = (url) => typeof url === 'string' && /\.(mp4|webm|mov|ogg|m4v)(\?.*)?$/i.test(url);
@@ -3197,7 +3197,7 @@ export default function AdminProductEdit({ productId, categories, collections, o
                         {isVid ? (
                           <div className="relative w-full h-full flex items-center justify-center bg-black">
                             <video
-                              src={img.image_url}
+                              src={resolveMediaUrl(img.image_url)}
                               className="w-full h-full object-cover"
                               muted
                               playsInline
@@ -3213,7 +3213,7 @@ export default function AdminProductEdit({ productId, categories, collections, o
                             </span>
                           </div>
                         ) : (
-                          <img src={img.image_url} alt="" className="w-full h-full object-cover" />
+                          <img src={resolveMediaUrl(img.image_url)} alt="" className="w-full h-full object-cover" />
                         )}
 
                         {/* Primary Cover Badge */}
@@ -3407,7 +3407,7 @@ export default function AdminProductEdit({ productId, categories, collections, o
                                 {isVid ? (
                                   <div className="relative w-full h-full flex items-center justify-center bg-black">
                                     <video
-                                      src={img.image_url}
+                                      src={resolveMediaUrl(img.image_url)}
                                       className="w-full h-full object-cover"
                                       muted
                                       playsInline
@@ -3423,7 +3423,7 @@ export default function AdminProductEdit({ productId, categories, collections, o
                                     </span>
                                   </div>
                                 ) : (
-                                  <img src={img.image_url} alt="" className="w-full h-full object-cover" />
+                                  <img src={resolveMediaUrl(img.image_url)} alt="" className="w-full h-full object-cover" />
                                 )}
 
                                 {/* Primary Cover Badge or Make Cover Action */}

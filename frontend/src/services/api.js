@@ -2,6 +2,34 @@ const rawApiUrl = import.meta.env?.VITE_API_URL;
 const API_BASE = rawApiUrl
   ? (rawApiUrl.endsWith('/api') ? rawApiUrl : `${rawApiUrl.replace(/\/$/, '')}/api`)
   : '/api';
+const API_ORIGIN = rawApiUrl
+  ? rawApiUrl.replace(/\/api\/?$/, '').replace(/\/$/, '')
+  : '';
+
+export function resolveMediaUrl(url) {
+  if (!url || typeof url !== 'string') return url;
+  if (url.startsWith('/uploads/') && API_ORIGIN) {
+    return `${API_ORIGIN}${url}`;
+  }
+  return url;
+}
+
+function resolveMediaInValue(value) {
+  if (typeof value === 'string') {
+    return resolveMediaUrl(value);
+  }
+  if (Array.isArray(value)) {
+    return value.map(resolveMediaInValue);
+  }
+  if (value && typeof value === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) {
+      out[k] = resolveMediaInValue(v);
+    }
+    return out;
+  }
+  return value;
+}
 
 export function getSessionId() {
   let id = localStorage.getItem('rdj_session_id');
@@ -63,7 +91,9 @@ async function request(url, options = {}) {
     throw new Error(errMessage);
   }
 
-  return res.json();
+  const data = await res.json();
+  const method = (options.method || 'GET').toUpperCase();
+  return method === 'GET' ? resolveMediaInValue(data) : data;
 }
 
 export const api = {

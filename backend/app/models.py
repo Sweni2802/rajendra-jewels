@@ -1,6 +1,6 @@
 from datetime import datetime
 from sqlalchemy import (
-    Column, Integer, String, Text, Numeric, Boolean, DateTime, ForeignKey, Table, JSON
+    Column, Integer, String, Text, Numeric, Boolean, DateTime, ForeignKey, Table, JSON, LargeBinary
 )
 from sqlalchemy.orm import relationship
 from app.database import Base
@@ -160,4 +160,14 @@ class AdminPasswordReset(Base):
     reset_token_expires_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
+
+class MediaFile(Base):
+    __tablename__ = 'media_files'
+
+    id = Column(Integer, primary_key=True, index=True)
+    filename = Column(String(255), unique=True, index=True, nullable=False)
+    content_type = Column(String(100), nullable=False)
+    data = Column(LargeBinary, nullable=False)
+    size_bytes = Column(Integer, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
