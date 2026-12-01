@@ -20,8 +20,8 @@ export default function AdminLogin({ initialStep = 'login' }) {
   const [step, setStep] = useState(initialStep === 'request' ? 'request-otp' : 'login');
 
   // Login credentials
-  const [email, setEmail] = useState('rajendra.jewels24@gmail.com');
-  const [password, setPassword] = useState('virat123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
 
   // Recovery state
   const [maskedEmail, setMaskedEmail] = useState('');
