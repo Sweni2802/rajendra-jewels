@@ -10,22 +10,24 @@ router = APIRouter(prefix="/api/categories", tags=["Categories"])
 
 @router.get("", response_model=List[CategorySchema])
 def get_categories(db: Session = Depends(get_db)):
-    categories = db.query(Category).order_by(Category.name.asc()).all()
-    results = []
-    for cat in categories:
-        count = db.query(func.count(Product.id)).filter(
-            Product.category_id == cat.id,
-            Product.is_active == True
-        ).scalar()
-        results.append(CategorySchema(
+    rows = (
+        db.query(Category, func.count(Product.id))
+        .outerjoin(Product, (Product.category_id == Category.id) & (Product.is_active == True))
+        .group_by(Category.id)
+        .order_by(Category.name.asc())
+        .all()
+    )
+    return [
+        CategorySchema(
             id=cat.id,
             name=cat.name,
             slug=cat.slug,
             description=cat.description,
             banner_image=cat.banner_image,
-            product_count=count or 0
-        ))
-    return results
+            product_count=count or 0,
+        )
+        for cat, count in rows
+    ]
 
 COMBINED_CHAIN_MANGALSUTRA_SLUGS = {
     "chain-mangalsutra",

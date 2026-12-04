@@ -52,48 +52,96 @@ export function setAdminToken(token) {
   }
 }
 
+// In-flight deduplication and short TTL cache for public GET endpoints
+const PUBLIC_CACHE_TTL_MS = {
+  '/categories': 30000,
+  '/collections': 30000,
+  '/company-info': 30000,
+  '/products/metal-colours': 30000,
+};
+const DEFAULT_PUBLIC_GET_TTL_MS = 5000;
+const getCache = new Map();
+const inFlightGets = new Map();
+
+export function invalidateApiCache() {
+  getCache.clear();
+  inFlightGets.clear();
+}
+
 async function request(url, options = {}) {
+  const method = (options.method || 'GET').toUpperCase();
+  const isAdminRoute = url.startsWith('/admin');
+  const isPublicGet = method === 'GET' && !isAdminRoute;
+
+  if (isPublicGet) {
+    const cached = getCache.get(url);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data;
+    }
+    if (inFlightGets.has(url)) {
+      return inFlightGets.get(url);
+    }
+  }
+
   const headers = { ...options.headers };
   const token = getAdminToken();
-  if (token) {
+  if (token && isAdminRoute) {
     headers['Authorization'] = `Bearer ${token}`;
   }
-  if (!(options.body instanceof FormData)) {
+  if (options.body && !(options.body instanceof FormData)) {
     headers['Content-Type'] = 'application/json';
   }
 
-  // Ensure GET requests always fetch fresh data without stale browser HTTP caching
-  headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
-  headers['Pragma'] = 'no-cache';
+  const fetchPromise = (async () => {
+    const res = await fetch(`${API_BASE}${url}`, {
+      cache: isAdminRoute ? 'no-store' : 'default',
+      ...options,
+      headers,
+    });
 
-  const res = await fetch(`${API_BASE}${url}`, {
-    cache: 'no-store',
-    ...options,
-    headers,
-  });
-
-  if (!res.ok) {
-    let errMessage = 'Request failed';
-    try {
-      const err = await res.json();
-      if (typeof err.detail === 'string') {
-        errMessage = err.detail;
-      } else if (Array.isArray(err.detail)) {
-        errMessage = err.detail.map((d) => (d.msg ? `${d.loc?.slice(-1)[0] || 'Field'}: ${d.msg}` : JSON.stringify(d))).join(', ');
-      } else if (err.detail && typeof err.detail === 'object') {
-        errMessage = JSON.stringify(err.detail);
-      } else if (err.message) {
-        errMessage = err.message;
+    if (!res.ok) {
+      let errMessage = 'Request failed';
+      try {
+        const err = await res.json();
+        if (typeof err.detail === 'string') {
+          errMessage = err.detail;
+        } else if (Array.isArray(err.detail)) {
+          errMessage = err.detail.map((d) => (d.msg ? `${d.loc?.slice(-1)[0] || 'Field'}: ${d.msg}` : JSON.stringify(d))).join(', ');
+        } else if (err.detail && typeof err.detail === 'object') {
+          errMessage = JSON.stringify(err.detail);
+        } else if (err.message) {
+          errMessage = err.message;
+        }
+      } catch (e) {
+        errMessage = res.statusText || `Server returned error (${res.status})`;
       }
-    } catch (e) {
-      errMessage = res.statusText || `Server returned error (${res.status})`;
+      throw new Error(errMessage);
     }
-    throw new Error(errMessage);
+
+    const raw = await res.json();
+    const data = method === 'GET' ? resolveMediaInValue(raw) : raw;
+
+    if (isPublicGet) {
+      const ttl = PUBLIC_CACHE_TTL_MS[url] ?? DEFAULT_PUBLIC_GET_TTL_MS;
+      getCache.set(url, { data, expiresAt: Date.now() + ttl });
+    } else if (method !== 'GET') {
+      // Clear cached public catalog data after any create/update/delete
+      invalidateApiCache();
+    }
+
+    return data;
+  })();
+
+  if (isPublicGet) {
+    inFlightGets.set(url, fetchPromise);
+    try {
+      return await fetchPromise;
+    } finally {
+      inFlightGets.delete(url);
+    }
   }
 
-  const data = await res.json();
-  const method = (options.method || 'GET').toUpperCase();
-  return method === 'GET' ? resolveMediaInValue(data) : data;
+  return fetchPromise;
 }
 
 export const api = {

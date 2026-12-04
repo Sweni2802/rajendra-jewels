@@ -1,6 +1,7 @@
 import os
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from app.config import settings
@@ -17,6 +18,9 @@ app = FastAPI(
     description="Fine Jewellery E-Commerce API for Rajendra Diamond Jewels, Surat",
     version="1.0.0"
 )
+
+# GZip compression for API responses
+app.add_middleware(GZipMiddleware, minimum_size=500)
 
 # CORS
 app.add_middleware(
