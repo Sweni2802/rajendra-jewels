@@ -302,7 +302,7 @@ export default function AdminLogin({ initialStep = 'login' }) {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="rajendra.jewels24@gmail.com"
+                  placeholder="Enter email"
                   className="w-full bg-ivory/30 border border-luxuryBorder pl-10 pr-3 py-2.5 text-xs text-charcoal focus:outline-none focus:border-gold transition-colors"
                 />
               </div>
